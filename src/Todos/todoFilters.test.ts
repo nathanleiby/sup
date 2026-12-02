@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { TodoItem } from "../db";
-import { filterTodos, toggleTag, uniqueTags } from "./todoFilters";
+import {
+  cleanTags,
+  filterTodos,
+  shouldCreateTag,
+  toggleTag,
+  uniqueTags,
+} from "./todoFilters";
 
-const todo = (summary: string, tags: string[], isComplete = false): TodoItem => ({
+const todo = (
+  summary: string,
+  tags: string[],
+  isComplete = false
+): TodoItem => ({
   id: summary,
   summary,
   tags,
@@ -22,18 +32,43 @@ const ids = (xs: TodoItem[]) => xs.map((t) => t.id);
 
 describe("filterTodos", () => {
   it("no filter returns everything, in order", () => {
-    expect(ids(filterTodos(todos, { tags: [], hideCompleted: false }))).toEqual(["a", "b", "c", "d"]);
+    expect(ids(filterTodos(todos, { tags: [], hideCompleted: false }))).toEqual(
+      ["a", "b", "c", "d"]
+    );
   });
   it("hides completed", () => {
-    expect(ids(filterTodos(todos, { tags: [], hideCompleted: true }))).toEqual(["a", "b", "d"]);
+    expect(ids(filterTodos(todos, { tags: [], hideCompleted: true }))).toEqual([
+      "a",
+      "b",
+      "d",
+    ]);
   });
   it("tag filter uses AND semantics", () => {
-    expect(ids(filterTodos(todos, { tags: ["work"], hideCompleted: false }))).toEqual(["a", "b"]);
-    expect(ids(filterTodos(todos, { tags: ["work", "urgent"], hideCompleted: false }))).toEqual(["a"]);
-    expect(ids(filterTodos(todos, { tags: ["work", "home"], hideCompleted: false }))).toEqual([]);
+    expect(
+      ids(filterTodos(todos, { tags: ["work"], hideCompleted: false }))
+    ).toEqual(["a", "b"]);
+    expect(
+      ids(
+        filterTodos(todos, { tags: ["work", "urgent"], hideCompleted: false })
+      )
+    ).toEqual(["a"]);
+    expect(
+      ids(filterTodos(todos, { tags: ["work", "home"], hideCompleted: false }))
+    ).toEqual([]);
+  });
+  it("tolerates legacy rows with missing tags", () => {
+    const legacy = { ...todo("x", []), tags: undefined as unknown as string[] };
+    expect(
+      ids(filterTodos([legacy], { tags: [], hideCompleted: false }))
+    ).toEqual(["x"]);
+    expect(
+      ids(filterTodos([legacy], { tags: ["work"], hideCompleted: false }))
+    ).toEqual([]);
   });
   it("combines tag filter and hideCompleted", () => {
-    expect(ids(filterTodos(todos, { tags: ["home"], hideCompleted: true }))).toEqual([]);
+    expect(
+      ids(filterTodos(todos, { tags: ["home"], hideCompleted: true }))
+    ).toEqual([]);
   });
 });
 
@@ -42,7 +77,33 @@ describe("uniqueTags", () => {
     expect(uniqueTags(todos)).toEqual(["home", "urgent", "work"]);
   });
   it("tolerates legacy rows with missing tags", () => {
-    expect(uniqueTags([{ ...todo("x", []), tags: undefined as unknown as string[] }])).toEqual([]);
+    expect(
+      uniqueTags([{ ...todo("x", []), tags: undefined as unknown as string[] }])
+    ).toEqual([]);
+  });
+  it("ignores blank and padded tags", () => {
+    expect(uniqueTags([todo("x", ["", "  ", " work", "work"])])).toEqual([
+      "work",
+    ]);
+  });
+});
+
+describe("cleanTags", () => {
+  it("trims, drops empties, dedupes, keeps order", () => {
+    expect(cleanTags([" b", "", "a", "b ", "   "])).toEqual(["b", "a"]);
+  });
+});
+
+describe("shouldCreateTag", () => {
+  it("rejects blank queries", () => {
+    expect(shouldCreateTag("", [])).toBe(false);
+    expect(shouldCreateTag("   ", [])).toBe(false);
+  });
+  it("rejects trimmed, case-insensitive duplicates", () => {
+    expect(shouldCreateTag(" Work ", ["work"])).toBe(false);
+  });
+  it("accepts new tags", () => {
+    expect(shouldCreateTag("home", ["work"])).toBe(true);
   });
 });
 

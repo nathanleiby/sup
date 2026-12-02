@@ -19,7 +19,12 @@ import { db } from "../db";
 import { useLiveQuery } from "../dexie-react-hooks";
 import { CheckboxStarIcon } from "./CheckboxStarIcon";
 import { todoLoaderData } from "./todoLoader";
-import { uniqueTags } from "./todoFilters";
+import {
+  cleanTags,
+  normalizeTag,
+  shouldCreateTag,
+  uniqueTags,
+} from "./todoFilters";
 import { TagSelectItem, TagValue } from "./Value";
 
 export default function CreateOrEditTodo() {
@@ -71,8 +76,8 @@ export default function CreateOrEditTodo() {
         maw={400}
         mx="auto"
         onSubmit={form.onSubmit((values) => {
-          const { summary, notes, tags, isComplete, isStarred, dueDate } =
-            values;
+          const { summary, notes, isComplete, isStarred, dueDate } = values;
+          const tags = cleanTags(values.tags);
           const asyncWrapper = async () => {
             if (todo) {
               const changes = {
@@ -123,10 +128,17 @@ export default function CreateOrEditTodo() {
           searchable
           clearable
           creatable
-          getCreateLabel={(query) => `add new tag: ${query}`}
+          getCreateLabel={(query) => `add new tag: ${normalizeTag(query)}`}
+          shouldCreate={(query, data) =>
+            shouldCreateTag(
+              query,
+              data.map((d) => d.value)
+            )
+          }
           onCreate={(query) => {
-            setCreatedSelectOptions(createdSelectOptions.concat([query]));
-            return query;
+            const tag = normalizeTag(query);
+            setCreatedSelectOptions(createdSelectOptions.concat([tag]));
+            return tag;
           }}
           {...form.getInputProps("tags")}
         />

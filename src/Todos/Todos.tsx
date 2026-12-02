@@ -98,7 +98,7 @@ export function Todos() {
         // TODO: Explore filtering by tags in arr
         // https://tanstack.com/table/v8/docs/api/features/filters?from=reactTableV7&original=https%3A%2F%2Freact-table-v7.tanstack.com%2Fdocs%2Fapi%2FuseGlobalFilter
         Cell: ({ cell }) => {
-          const tags = cell.getValue<string[]>();
+          const tags = cell.getValue<string[] | undefined>() ?? [];
           return tags.map((t, idx) => {
             return (
               <Fragment key={idx}>

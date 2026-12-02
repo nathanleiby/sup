@@ -12,13 +12,33 @@ export function filterTodos(todos: TodoItem[], filter: TodoFilter): TodoItem[] {
   return todos.filter(
     (todo) =>
       (!filter.hideCompleted || !todo.isComplete) &&
-      filter.tags.every((t) => todo.tags.includes(t))
+      filter.tags.every((t) => (todo.tags ?? []).includes(t))
   );
 }
 
 /** All distinct tags across `todos`, sorted alphabetically. */
 export function uniqueTags(todos: TodoItem[]): string[] {
-  return [...new Set(todos.flatMap((t) => t.tags ?? []))].sort();
+  return [...new Set(todos.flatMap((t) => cleanTags(t.tags ?? [])))].sort();
+}
+
+/** Canonical form of a user-typed tag: surrounding whitespace removed. */
+export function normalizeTag(tag: string): string {
+  return tag.trim();
+}
+
+/** Normalize, drop empties and dedupe a tag list, preserving order. */
+export function cleanTags(tags: string[]): string[] {
+  return [...new Set(tags.map(normalizeTag).filter(Boolean))];
+}
+
+/**
+ * Whether the tag picker should offer "add new tag: <query>". False for blank
+ * queries and for queries that (after trimming, case-insensitively) match an
+ * existing tag, so "  " and " Work" don't create junk or near-duplicate tags.
+ */
+export function shouldCreateTag(query: string, existing: string[]): boolean {
+  const q = normalizeTag(query).toLowerCase();
+  return q !== "" && !existing.some((t) => t.toLowerCase() === q);
 }
 
 /** Add `tag` to the selection if absent, remove it if present. */
