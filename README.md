@@ -50,7 +50,7 @@ bd show <id>                # details, parent epic, dependencies
 bd update <id> --claim      # start work
 bd close <id> --reason=...  # finish (reference the commit)
 bd create --title=... --type=task|bug|feature --priority=0-4 [--parent=<epic>]
-bd dolt pull / bd dolt push # sync issues with the remote
+bd dolt pull                # pull issues from another machine (push is automatic)
 ```
 
 The roadmap phases in [docs/05-roadmap.md](docs/05-roadmap.md) map to epics (`bd list --type=epic`). AI agents: see [CLAUDE.md](CLAUDE.md) and run `bd prime` for the full workflow.

@@ -10,6 +10,18 @@
         ],
         "matcher": ""
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "command": "bd dolt push -q >/dev/null 2>&1 || true",
+            "type": "command",
+            "timeout": 60
+          }
+        ],
+        "matcher": ""
+      }
     ]
   }
 }

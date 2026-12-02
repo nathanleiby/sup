@@ -73,3 +73,14 @@
 
 sync:
     remote: "git+https://github.com/nathanleiby/sup.git"
+
+# Sync beads to the git remote automatically so nobody has to think about it.
+# bd pushes after any write, at most every 5 min (dolt.auto-push-interval);
+# the Claude Code SessionEnd hook in .claude/settings.json flushes the rest.
+# Safe with many parallel agents on ONE machine: the checkout and all its git
+# worktrees share this one .beads/embeddeddolt DB, which serializes writes and
+# pushes (stress-tested 2026-12-01: 24 concurrent create+push, clean re-clone).
+# The unsafe case is several SEPARATE databases (second machine, separate
+# `git clone`, cloud agent) pushing to the remote at the same moment; see
+# "Beads in this repo" in CLAUDE.md.
+dolt.auto-push: true

@@ -57,6 +57,17 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 - If a required sync or push is blocked, stop and report the exact command and error.
 <!-- END BEADS INTEGRATION -->
 
+## Beads in this repo: keep it invisible
+
+Beads is bookkeeping for agents. The maintainer doesn't want to think about it. This section overrides the "conservative" sync rules in the managed block above.
+
+- **Sync is automatic.** `dolt.auto-push: true` (`.beads/config.yaml`) pushes after writes, at most every 5 minutes. The Claude Code `SessionEnd` hook (`.claude/settings.json`) pushes whatever is left when the session ends. Beads data goes to `refs/dolt/data`, not to any code branch, so this never touches the user's commits or PRs.
+- **Never hand beads chores to the user.** Don't end with "run `bd dolt push`", "beads aren't synced", and so on. If you want to be sure, run `bd dolt push` yourself; you're authorized to. Only mention beads sync if a push actually fails, and then include the error.
+- **Don't narrate bookkeeping.** Create, claim and close issues quietly. In the handoff, say which issue IDs you closed or filed in one line, and nothing more about beads.
+- **Parallel agents: use git worktrees, never a second clone.** Every worktree of this checkout shares one database (`.beads/embeddeddolt` in the main checkout), which serializes writes and pushes, so any number of local agents is safe. A separate `git clone` (or another machine, or a cloud session) gets its *own* database. If two separate databases push at the same moment, they can corrupt the remote copy (`refs/dolt/data`). If you're in a checkout whose `bd where` isn't the main checkout's `.beads`, don't write to beads. Tell the user instead.
+- **If a push fails** with a diverged-history or dangling-reference error, stop and report it. Don't force-push and don't run `bd dolt pull --strategy`. The local database is the source of truth and can re-seed the remote.
+- **Git commits and pushes of code** still follow the conservative profile: ask first.
+
 
 ## Build & Test
 
