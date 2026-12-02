@@ -47,3 +47,17 @@ export function toggleTag(selected: string[], tag: string): string[] {
     ? selected.filter((t) => t !== tag)
     : [...selected, tag];
 }
+
+/** What the Todos page shows on first load: open todos, any tag. */
+export const DEFAULT_TODO_FILTER: TodoFilter = {
+  tags: [],
+  hideCompleted: true,
+};
+
+/** True when `filter` differs from the default, i.e. "Reset" would do something. */
+export function isFilterActive(filter: TodoFilter): boolean {
+  return (
+    filter.tags.length > 0 ||
+    filter.hideCompleted !== DEFAULT_TODO_FILTER.hideCompleted
+  );
+}

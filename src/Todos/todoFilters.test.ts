@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { TodoItem } from "../db";
 import {
+  DEFAULT_TODO_FILTER,
   cleanTags,
   filterTodos,
+  isFilterActive,
   shouldCreateTag,
   toggleTag,
   uniqueTags,
@@ -111,5 +113,19 @@ describe("toggleTag", () => {
   it("adds then removes", () => {
     expect(toggleTag(["a"], "b")).toEqual(["a", "b"]);
     expect(toggleTag(["a", "b"], "a")).toEqual(["b"]);
+  });
+});
+
+describe("isFilterActive", () => {
+  it("is false for the default filter", () => {
+    expect(isFilterActive(DEFAULT_TODO_FILTER)).toBe(false);
+  });
+  it("is true when tags are selected or completed todos are shown", () => {
+    expect(isFilterActive({ ...DEFAULT_TODO_FILTER, tags: ["work"] })).toBe(
+      true
+    );
+    expect(
+      isFilterActive({ ...DEFAULT_TODO_FILTER, hideCompleted: false })
+    ).toBe(true);
   });
 });
