@@ -17,8 +17,22 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    /*
+     * dexie-cloud-addon@4.0.1-beta.x ships types, but its package.json
+     * "exports" map doesn't expose them, so TS can't find them under
+     * "moduleResolution: bundler". Point TS at them directly. This also
+     * activates the `db.cloud` augmentation on Dexie, which lets us drop the
+     * @ts-ignore comments that used to surround every `db.cloud.*` call.
+     * Remove once dexie-cloud-addon is upgraded to a release that fixes it.
+     */
+    "paths": {
+      "dexie-cloud-addon": [
+        "./node_modules/dexie-cloud-addon/dist/types/dexie-cloud-client.d.ts"
+      ]
+    }
   },
-  "include": ["src", "../src/main.tsx"],
+  "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
