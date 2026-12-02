@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { TodoItem } from "../db";
+import { filterTodos, toggleTag, uniqueTags } from "./todoFilters";
+
+const todo = (summary: string, tags: string[], isComplete = false): TodoItem => ({
+  id: summary,
+  summary,
+  tags,
+  isComplete,
+  notes: "",
+  isStarred: false,
+  created_at: new Date(0),
+});
+
+const todos = [
+  todo("a", ["work", "urgent"]),
+  todo("b", ["work"]),
+  todo("c", ["home"], true),
+  todo("d", []),
+];
+const ids = (xs: TodoItem[]) => xs.map((t) => t.id);
+
+describe("filterTodos", () => {
+  it("no filter returns everything, in order", () => {
+    expect(ids(filterTodos(todos, { tags: [], hideCompleted: false }))).toEqual(["a", "b", "c", "d"]);
+  });
+  it("hides completed", () => {
+    expect(ids(filterTodos(todos, { tags: [], hideCompleted: true }))).toEqual(["a", "b", "d"]);
+  });
+  it("tag filter uses AND semantics", () => {
+    expect(ids(filterTodos(todos, { tags: ["work"], hideCompleted: false }))).toEqual(["a", "b"]);
+    expect(ids(filterTodos(todos, { tags: ["work", "urgent"], hideCompleted: false }))).toEqual(["a"]);
+    expect(ids(filterTodos(todos, { tags: ["work", "home"], hideCompleted: false }))).toEqual([]);
+  });
+  it("combines tag filter and hideCompleted", () => {
+    expect(ids(filterTodos(todos, { tags: ["home"], hideCompleted: true }))).toEqual([]);
+  });
+});
+
+describe("uniqueTags", () => {
+  it("dedupes and sorts", () => {
+    expect(uniqueTags(todos)).toEqual(["home", "urgent", "work"]);
+  });
+  it("tolerates legacy rows with missing tags", () => {
+    expect(uniqueTags([{ ...todo("x", []), tags: undefined as unknown as string[] }])).toEqual([]);
+  });
+});
+
+describe("toggleTag", () => {
+  it("adds then removes", () => {
+    expect(toggleTag(["a"], "b")).toEqual(["a", "b"]);
+    expect(toggleTag(["a", "b"], "a")).toEqual(["b"]);
+  });
+});

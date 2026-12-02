@@ -14,7 +14,7 @@ export default function SupBox(props: SupBoxProps) {
       <TextInput label="Summary" value={summary} disabled />
       <Textarea label="Notes" mt="md" value={notes} disabled />
       <NavLink to={todo_id ? `/todos/${todo_id}` : "#"}>
-        <TextInput label="Todo ID" mt="md" value={todo_id} disabled />
+        <TextInput label="Todo ID" mt="md" value={todo_id ?? ""} disabled />
       </NavLink>
     </Box>
   );

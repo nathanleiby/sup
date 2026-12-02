@@ -6,7 +6,10 @@ import SupBox from "./SupCard";
 
 export function FocusSupButton() {
   const [isFocused, setIsFocused] = useState(false);
-  const entry = useLiveQuery(() => db.sups.toCollection().last());
+  // "Focus" shows your most recent sup full-screen: a reminder of what you
+  // said you're doing right now. Ordered by timestamp explicitly; this used to
+  // rely on primary-key order, which only coincidentally tracks creation time.
+  const entry = useLiveQuery(() => db.sups.orderBy("timestamp").last());
   if (!entry) {
     return <></>;
   }

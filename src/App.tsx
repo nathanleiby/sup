@@ -6,7 +6,6 @@ import {
 import { useColorScheme, useLocalStorage } from "@mantine/hooks";
 import { Navigate, RouterProvider, createHashRouter } from "react-router-dom";
 import { DailyTimeline } from "./DailyTimeline";
-import Login from "./Login";
 import Root from "./Root";
 import Settings from "./Settings";
 import CreateOrEditSup from "./Sups/CreateOrEditSup";
@@ -20,18 +19,9 @@ import { todoLoader } from "./Todos/todoLoader";
 
 const router = createHashRouter([
   {
-    path: "/login",
-    element: <Login />,
-  },
-  {
     path: "/",
     element: <Root />,
     children: [
-      // login
-      {
-        path: "login",
-        element: <Login />,
-      },
       {
         path: "timeline",
         element: <DailyTimeline />,

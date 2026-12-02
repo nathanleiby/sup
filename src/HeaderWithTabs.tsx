@@ -12,7 +12,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconRipple } from "@tabler/icons-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { db } from "./db";
 import { useObservable } from "./dexie-react-hooks";
 import { FocusSupButton } from "./Sups/FocusSupButton";
@@ -27,14 +27,32 @@ const useStyles = createStyles((theme) => ({
   },
 }));
 
+const TABS = ["sups", "todos", "timeline", "settings"] as const;
+
+/**
+ * Derive the active top-level tab from the URL, e.g. "/todos/abc/edit" -> "todos".
+ * (Previously this read a `:tabValue` route param that no route defines, so no
+ * tab was ever highlighted.)
+ */
+function activeTab(pathname: string): string | null {
+  const first = pathname.split("/").filter(Boolean)[0];
+  return (TABS as readonly string[]).includes(first) ? first : null;
+}
+
 export function HeaderWithTabs() {
   const { theme, classes } = useStyles();
+  // NOTE: the burger toggles state but there is no Navbar to open yet, so on
+  // mobile it is a no-op. See docs/02-design.md ("Mobile").
   const [opened, { toggle }] = useDisclosure(false);
-  const { tabValue } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
-  /* eslint-disable-next-line */
-  /* @ts-ignore */
-  const user = useObservable<UserLogin>(db.cloud.currentUser); // https://dexie.org/cloud/docs/UserLogin
+
+  // Subscribe to Dexie Cloud observables so the header re-renders when the
+  // user logs in or the sync phase changes. (Reading `.value` directly, as this
+  // component used to, only showed whatever the phase was at first render.)
+  const user = useObservable(() => db.cloud.currentUser, []);
+  const syncState = useObservable(() => db.cloud.syncState, []);
+  const phase = syncState?.phase ?? "initial";
 
   return (
     <Header height={{ base: 50, md: 70 }} p="md">
@@ -61,13 +79,11 @@ export function HeaderWithTabs() {
           </Title>
         </Link>
         {/* TODO: someday, use icons */}
-        {/* eslint-disable-next-line */}
-        {/* @ts-ignore */}
-        <Text ml="lg">{db.cloud.syncState.value.phase}</Text>
+        <Text ml="lg">{phase}</Text>
         <Container>
           <Group position="apart">
             <Tabs
-              value={tabValue}
+              value={activeTab(location.pathname)}
               onTabChange={(value) => navigate(`/${value}`)}
             >
               <Tabs.List>
@@ -79,18 +95,15 @@ export function HeaderWithTabs() {
             </Tabs>
             <FocusSupButton />
             <Button
-              // eslint-disable-next-line
-              // @ts-ignore
-              disabled={db.cloud.syncState.value.phase !== "in-sync"}
-              // eslint-disable-next-line
-              // @ts-ignore
+              // "Force sync". Only enabled when idle, to avoid stacking syncs.
+              disabled={phase !== "in-sync"}
               onClick={() => db.cloud.sync()}
             >
               Sync
             </Button>
           </Group>
         </Container>
-        <Text>{user.isLoggedIn ? `User = ${user.name}` : undefined}</Text>
+        <Text>{user?.isLoggedIn ? `User = ${user.name}` : undefined}</Text>
       </div>
     </Header>
   );

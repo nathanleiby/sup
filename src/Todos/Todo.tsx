@@ -10,6 +10,7 @@ import {
 } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import { NavLink, useLoaderData } from "react-router-dom";
+import { newSupForTodoUrl } from "../Sups/supLinks";
 import { CheckboxStarIcon } from "./CheckboxStarIcon";
 import { todoLoaderData } from "./todoLoader";
 import { TodoTimeline } from "./TodoTimeline";
@@ -36,13 +37,7 @@ export default function Todo() {
     <>
       <Breadcrumbs separator="→">{items}</Breadcrumbs>
       <Text size={36}>View Todo</Text>
-      <NavLink
-        to={`/sups/create?todo_id=${
-          todo.id
-        }&summary=Working on "${summary.substring(0, 30)}${
-          summary.length > 30 ? "..." : ""
-        }"`}
-      >
+      <NavLink to={newSupForTodoUrl({ id: todo.id!, summary })}>
         <Button>Add Sup (+)</Button>
       </NavLink>
       <NavLink to={`/todos/${todo.id}/edit`}>

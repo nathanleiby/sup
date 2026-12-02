@@ -12,13 +12,14 @@ import {
 import { DatePickerInput } from "@mantine/dates";
 import { hasLength, useForm } from "@mantine/form";
 import { useFocusTrap } from "@mantine/hooks";
-import _ from "lodash";
 import { useState } from "react";
 import { useLoaderData, useNavigate } from "react-router-dom";
-import { db, TodoItem } from "../db";
+import { isSameDay } from "date-fns";
+import { db } from "../db";
 import { useLiveQuery } from "../dexie-react-hooks";
 import { CheckboxStarIcon } from "./CheckboxStarIcon";
 import { todoLoaderData } from "./todoLoader";
+import { uniqueTags } from "./todoFilters";
 import { TagSelectItem, TagValue } from "./Value";
 
 export default function CreateOrEditTodo() {
@@ -53,12 +54,7 @@ export default function CreateOrEditTodo() {
     []
   );
 
-  const allExistingTags = _.chain(results || [])
-    .map((item: TodoItem) => item.tags)
-    .flatten()
-    .uniq()
-    .sort()
-    .value();
+  const allExistingTags = uniqueTags(results || []);
 
   const selectOptions = allExistingTags.concat(createdSelectOptions);
 
@@ -87,9 +83,7 @@ export default function CreateOrEditTodo() {
                 isStarred,
                 dueDate,
               };
-              // eslint-disable-next-line
-              // @ts-ignore
-              await db.todos.update(todo.id, changes);
+              await db.updateTodo(todo.id!, changes);
               navigate(`/todos/${todo.id}`);
             } else {
               const id = await db.todos.add({
@@ -145,7 +139,9 @@ export default function CreateOrEditTodo() {
               <Indicator
                 size={6}
                 offset={-5}
-                disabled={date.getDate() !== today.getDate()}
+                // Dot marks today. (Used to compare only day-of-month, so
+                // e.g. the 1st of every visible month got a dot.)
+                disabled={!isSameDay(date, today)}
               >
                 <div>{day}</div>
               </Indicator>

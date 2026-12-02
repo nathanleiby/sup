@@ -1,7 +1,6 @@
 import { Text, Timeline } from "@mantine/core";
 import { IconGitBranch } from "@tabler/icons-react";
 import { format, formatRelative } from "date-fns";
-import _ from "lodash";
 import { Fragment } from "react";
 import { NavLink } from "react-router-dom";
 import { Entry, db } from "./db";
@@ -15,13 +14,17 @@ export const DailyTimeline = () => {
     return null;
   }
 
-  const supsByDate = _.groupBy(allSups, (s) =>
-    format(s.timestamp, "dd-MM-yyyy")
-  );
+  // Group by calendar day. `allSups` is newest-first and Map preserves
+  // insertion order, so days render newest-first too.
+  const supsByDate = new Map<string, Entry[]>();
+  for (const s of allSups) {
+    const day = format(s.timestamp, "EEE, MMM d, yyyy");
+    supsByDate.set(day, [...(supsByDate.get(day) ?? []), s]);
+  }
 
   return (
     <>
-      {_.map(supsByDate, (sups, supsDate) => {
+      {[...supsByDate].map(([supsDate, sups]) => {
         return (
           <Fragment key={supsDate}>
             <Text mb="md" size={24}>

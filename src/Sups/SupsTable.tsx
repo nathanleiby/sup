@@ -3,9 +3,8 @@ import { useLiveQuery } from "../dexie-react-hooks";
 
 import { Button, Group, Stack } from "@mantine/core";
 import { formatRelative } from "date-fns";
-import { sortBy } from "lodash";
 import { DataTable, DataTableSortStatus } from "mantine-datatable";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { NavLink } from "react-router-dom";
 
 interface SupTableProps {
@@ -17,13 +16,14 @@ export function SupTable({ data }: SupTableProps) {
     columnAccessor: "timestamp",
     direction: "desc",
   });
-  const [records, setRecords] = useState(sortBy(data, "timestamp"));
-
-  useEffect(() => {
-    const sortedData = sortBy(data, sortStatus.columnAccessor);
-    setRecords(
-      sortStatus.direction === "desc" ? sortedData.reverse() : sortedData
-    );
+  const records = useMemo(() => {
+    const key = sortStatus.columnAccessor as keyof Entry;
+    const dir = sortStatus.direction === "desc" ? -1 : 1;
+    return [...data].sort((a, b) => {
+      const av = a[key] ?? "";
+      const bv = b[key] ?? "";
+      return av < bv ? -dir : av > bv ? dir : 0;
+    });
   }, [sortStatus, data]);
 
   return (
@@ -59,7 +59,8 @@ export function SupTable({ data }: SupTableProps) {
             accessor: "todo_id",
             render: (record) => {
               return record.todo_id ? (
-                <NavLink to={`/todos/${record.todo_id}`}>{record.id}</NavLink>
+                // Bug fix: link text used to show the sup's id, not the todo's.
+                <NavLink to={`/todos/${record.todo_id}`}>{record.todo_id}</NavLink>
               ) : null;
             },
             sortable: true,

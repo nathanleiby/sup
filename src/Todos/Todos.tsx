@@ -1,4 +1,3 @@
-import _ from "lodash";
 import { TodoItem, db } from "../db";
 import { useLiveQuery } from "../dexie-react-hooks";
 
@@ -19,7 +18,9 @@ import { format, formatDistance } from "date-fns";
 import { Fragment, useMemo, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { CheckboxStarIcon } from "./CheckboxStarIcon";
-import { TagSelectItem, TagValue, tagToColor } from "./Value";
+import { tagToColor } from "./tagColor";
+import { filterTodos, toggleTag, uniqueTags } from "./todoFilters";
+import { TagSelectItem, TagValue } from "./Value";
 
 export function Todos() {
   const data = useLiveQuery(() =>
@@ -37,22 +38,17 @@ export function Todos() {
         size: 40,
         maxSize: 100,
         enableSorting: true,
-        sortUndefined: 1,
-        accessorFn: (record) => {
-          return (
-            <Checkbox
-              checked={record.isComplete}
-              onChange={async (e) => {
-                const changes = {
-                  isComplete: e.target.checked,
-                };
-                // eslint-disable-next-line
-                // @ts-ignore
-                await db.todos.update(record.id, changes);
-              }}
-            />
-          );
-        },
+        sortingFn: "basic",
+        Cell: ({ row }) => (
+          <Checkbox
+            checked={row.original.isComplete}
+            onChange={(e) =>
+              db
+                .updateTodo(row.original.id!, { isComplete: e.target.checked })
+                .catch(console.error)
+            }
+          />
+        ),
       },
       {
         header: "Is Starred",
@@ -67,14 +63,15 @@ export function Todos() {
               <Checkbox
                 icon={CheckboxStarIcon}
                 checked={cell.getValue<boolean>()}
-                onChange={async (e) => {
-                  const changes = {
-                    isStarred: e.target.checked,
-                  };
-                  // eslint-disable-next-line
-                  // @ts-ignore
-                  await db.todos.update(record.id, changes);
-                }}
+                // Bug fix: this used to reference an undefined `record`
+                // variable (hidden by @ts-ignore), so starring from the list threw.
+                onChange={(e) =>
+                  db
+                    .updateTodo(cell.row.original.id!, {
+                      isStarred: e.target.checked,
+                    })
+                    .catch(console.error)
+                }
               />
             </Group>
           );
@@ -82,10 +79,14 @@ export function Todos() {
       },
       {
         header: "Summary",
-        id: "summary",
-        accessorFn: (record) => {
-          return <NavLink to={`/todos/${record.id}`}>{record.summary}</NavLink>;
-        },
+        // Sort on the string; render as a link. (accessorFn used to return JSX,
+        // which made sorting by summary meaningless.)
+        accessorKey: "summary",
+        Cell: ({ row }) => (
+          <NavLink to={`/todos/${row.original.id}`}>
+            {row.original.summary}
+          </NavLink>
+        ),
         enableSorting: true,
       },
       {
@@ -104,13 +105,8 @@ export function Todos() {
                 <Badge
                   key={idx}
                   color={tagToColor(t)}
-                  onClick={() => {
-                    if (_.includes(filterByTags, t)) {
-                      setFilterByTags(_.without(filterByTags, t));
-                    } else {
-                      setFilterByTags(_.concat(filterByTags, t));
-                    }
-                  }}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => setFilterByTags((prev) => toggleTag(prev, t))}
                 >
                   {t}
                 </Badge>{" "}
@@ -154,30 +150,18 @@ export function Todos() {
         },
       },
     ],
-    [filterByTags]
+    []
   );
 
   if (!data) {
     return null;
   }
 
-  // Setup tags
-  const uniqTags = _.chain(data)
-    .map((todo) => todo.tags)
-    .concat()
-    .flatten()
-    .uniq()
-    .value();
-
-  const filteredData = filterByTags
-    ? _.filter(data, (x) =>
-        _.every(_.map(filterByTags, (t) => x.tags.includes(t)))
-      )
-    : data;
-
-  const filteredData2 = filteredData.filter((todo) =>
-    hideCompletedTodos ? !todo.isComplete : true
-  );
+  const uniqTags = uniqueTags(data);
+  const filteredData = filterTodos(data, {
+    tags: filterByTags,
+    hideCompleted: hideCompletedTodos,
+  });
 
   return (
     <Stack>
@@ -209,7 +193,7 @@ export function Todos() {
 
       <MantineReactTable
         columns={columns}
-        data={filteredData2}
+        data={filteredData}
         enableColumnActions={false}
         initialState={{ density: "xs" }}
         enableHiding
