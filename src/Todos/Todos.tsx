@@ -6,7 +6,8 @@ import { MantineReactTable } from "mantine-react-table";
 
 import { Badge, Button, Checkbox, Group, Stack, Tooltip } from "@mantine/core";
 import { format, formatDistance } from "date-fns";
-import { Fragment, useMemo, useState } from "react";
+import { useLocalStorage } from "@mantine/hooks";
+import { Fragment, useMemo } from "react";
 import { NavLink } from "react-router-dom";
 import { CheckboxStarIcon } from "./CheckboxStarIcon";
 import { tagToColor } from "./tagColor";
@@ -15,6 +16,7 @@ import {
   DEFAULT_TODO_FILTER,
   TodoFilter,
   filterTodos,
+  parseTodoFilter,
   toggleTag,
   uniqueTags,
 } from "./todoFilters";
@@ -24,7 +26,14 @@ export function Todos() {
     db.todos.orderBy("created_at").reverse().toArray()
   );
 
-  const [filter, setFilter] = useState<TodoFilter>(DEFAULT_TODO_FILTER);
+  // Per-device for now. Syncing it via Dexie needs a schema bump, which
+  // should be tested against a dev Dexie Cloud DB first (tech debt T2).
+  const [filter, setFilter] = useLocalStorage<TodoFilter>({
+    key: "sup.todos.filter",
+    defaultValue: DEFAULT_TODO_FILTER,
+    getInitialValueInEffect: false,
+    deserialize: parseTodoFilter,
+  });
 
   const columns = useMemo<MRT_ColumnDef<TodoItem>[]>(
     () => [
@@ -150,7 +159,7 @@ export function Todos() {
         },
       },
     ],
-    []
+    [setFilter]
   );
 
   if (!data) {

@@ -5,6 +5,7 @@ import {
   cleanTags,
   filterTodos,
   isFilterActive,
+  parseTodoFilter,
   shouldCreateTag,
   toggleTag,
   uniqueTags,
@@ -127,5 +128,24 @@ describe("isFilterActive", () => {
     expect(
       isFilterActive({ ...DEFAULT_TODO_FILTER, hideCompleted: false })
     ).toBe(true);
+  });
+});
+
+describe("parseTodoFilter", () => {
+  it("round-trips a valid filter", () => {
+    const f = { tags: ["work"], hideCompleted: false };
+    expect(parseTodoFilter(JSON.stringify(f))).toEqual(f);
+  });
+  it("falls back to the default for missing or corrupt input", () => {
+    for (const raw of [null, undefined, "", "not json", "42", "null", "[]"]) {
+      expect(parseTodoFilter(raw)).toEqual(DEFAULT_TODO_FILTER);
+    }
+  });
+  it("repairs individual bad fields", () => {
+    expect(
+      parseTodoFilter(
+        JSON.stringify({ tags: ["a", 1, " ", " b"], hideCompleted: "yes" })
+      )
+    ).toEqual({ tags: ["a", "b"], hideCompleted: true });
   });
 });

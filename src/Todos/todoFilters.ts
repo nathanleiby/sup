@@ -61,3 +61,30 @@ export function isFilterActive(filter: TodoFilter): boolean {
     filter.hideCompleted !== DEFAULT_TODO_FILTER.hideCompleted
   );
 }
+
+/**
+ * Parse a TodoFilter persisted as JSON (e.g. in localStorage). Anything
+ * missing or malformed falls back to DEFAULT_TODO_FILTER field by field, so a
+ * corrupt or older stored value can never break the Todos page.
+ */
+export function parseTodoFilter(raw: string | null | undefined): TodoFilter {
+  let value: unknown;
+  try {
+    value = raw ? JSON.parse(raw) : undefined;
+  } catch {
+    value = undefined;
+  }
+  const obj =
+    typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  return {
+    tags: Array.isArray(obj.tags)
+      ? cleanTags(obj.tags.filter((t): t is string => typeof t === "string"))
+      : DEFAULT_TODO_FILTER.tags,
+    hideCompleted:
+      typeof obj.hideCompleted === "boolean"
+        ? obj.hideCompleted
+        : DEFAULT_TODO_FILTER.hideCompleted,
+  };
+}
