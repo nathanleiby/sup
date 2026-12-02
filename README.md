@@ -39,3 +39,18 @@ cp .env.example .env.local                     # set VITE_DEXIE_CLOUD_URL
 | `npm run deploy` | `check`, then publish `dist/` to GitHub Pages |
 
 Before deploying changes that touch data, sync, or routing, run the [manual smoke test](docs/smoke-test.md).
+
+### Task tracking (beads)
+
+Work items live in [beads](https://github.com/gastownhall/beads) (`bd`), not in GitHub issues or TODO files. Issues are stored in a local Dolt DB and synced via `refs/dolt/data` on the git remote; `.beads/issues.jsonl` is a read-only export.
+
+```bash
+bd ready                    # unblocked work, by priority
+bd show <id>                # details, parent epic, dependencies
+bd update <id> --claim      # start work
+bd close <id> --reason=...  # finish (reference the commit)
+bd create --title=... --type=task|bug|feature --priority=0-4 [--parent=<epic>]
+bd dolt pull / bd dolt push # sync issues with the remote
+```
+
+The roadmap phases in [docs/05-roadmap.md](docs/05-roadmap.md) map to epics (`bd list --type=epic`). AI agents: see [CLAUDE.md](CLAUDE.md) and run `bd prime` for the full workflow.
