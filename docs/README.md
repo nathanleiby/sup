@@ -10,6 +10,7 @@ The deep-dive from reviving the project (2026-12). Read in this order:
 | 4 | [Business](04-business.md) | CEO | What we own, market map, strategic options, decision gates |
 | 5 | [Roadmap & process](05-roadmap.md) | All | Phased plan with exit criteria, working process, Definition of Done, first-week checklist |
 | — | [Smoke test](smoke-test.md) | Eng | Manual pre-deploy checklist (login is interactive) |
+| — | [Decisions (ADRs)](decisions/README.md) | All | Expensive-to-reverse decisions: context → decision → consequences |
 
 ## Executive summary
 

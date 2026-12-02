@@ -94,9 +94,9 @@ Mobile-first Today and Quick Sup + installable PWA (P11) · check-in nudges (P12
 - [ ] Docs updated if behavior, architecture or commands changed
 
 ### Decision records
-Record decisions that are expensive to reverse (sync engine, UI framework, data model, naming, pricing) as short ADRs in `docs/decisions/NNNN-title.md` (context → decision → consequences). Seed ADRs worth writing first:
-1. *Keep Dexie Cloud as the sync/auth layer* (vs. alternatives). Accept vendor risk; mitigate with export (1.8) and a data layer (1.4).
-2. *Upgrade Mantine before the redesign.*
+Record decisions that are expensive to reverse (sync engine, UI framework, data model, naming, pricing) as short ADRs in [`docs/decisions/`](decisions/README.md) (context → decision → consequences). Seed ADRs:
+1. ✅ [0001](decisions/0001-keep-dexie-cloud.md) *Keep Dexie Cloud as the sync/auth layer* (vs. alternatives). Accept vendor risk; mitigate with export (1.8) and a data layer (1.4).
+2. ✅ [0002](decisions/0002-upgrade-mantine-before-redesign.md) *Upgrade Mantine before the redesign.*
 3. *Durations are inferred, not timed.*
 
 ## 5.4 First week: concrete checklist
